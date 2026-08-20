@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Messaging | AES + RSA</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, #5b21b6 0%, transparent 35%),
+                radial-gradient(circle at bottom right, #be185d 0%, transparent 35%),
+                #0b0714;
+            color: #f5f3ff;
+            padding: 35px 20px;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        /* HEADER */
+
+        header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        header h1 {
+            font-size: 38px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #c084fc, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: #c4b5fd;
+            font-size: 16px;
+        }
+
+        /* FLOW */
+
+        .flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .flow-box {
+            padding: 15px 20px;
+            border-radius: 12px;
+            background: rgba(45, 20, 70, 0.8);
+            border: 1px solid #7e22ce;
+            box-shadow: 0 0 18px rgba(168, 85, 247, 0.2);
+            text-align: center;
+        }
+
+        .arrow {
+            color: #f472b6;
+            font-size: 25px;
+        }
+
+        /* GRID */
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+        }
+
+        /* CARD */
+
+        .card {
+            background: rgba(25, 12, 40, 0.92);
+            border: 1px solid #581c87;
+            border-radius: 18px;
+            padding: 25px;
+            box-shadow:
+                0 15px 40px rgba(0, 0, 0, 0.4),
+                inset 0 0 25px rgba(168, 85, 247, 0.04);
+        }
+
+        .card:hover {
+            border-color: #a855f7;
+        }
+
+        .card h2 {
+            color: #e9d5ff;
+            margin-bottom: 20px;
+        }
+
+        /* BADGE */
+
+        .badge {
+            display: inline-block;
+            padding: 6px 13px;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #7e22ce, #be185d);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        /* LABEL */
+
+        label {
+            display: block;
+            margin: 15px 0 8px;
+            color: #ddd6fe;
+            font-weight: 600;
+        }
+
+        /* INPUT */
+
+        textarea,
+        input {
+            width: 100%;
+            padding: 13px;
+            border-radius: 10px;
+            border: 1px solid #6b21a8;
+            background: #12091c;
+            color: #fdf4ff;
+            outline: none;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 105px;
+            resize: vertical;
+        }
+
+        textarea:focus,
+        input:focus {
+            border-color: #f472b6;
+            box-shadow: 0 0 12px rgba(244, 114, 182, 0.2);
+        }
+
+        /* BUTTON */
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 17px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #7e22ce, #db2777);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 8px 20px rgba(190, 24, 93, 0.25);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(90deg, #9333ea, #ec4899);
+            box-shadow: 0 10px 25px rgba(236, 72, 153, 0.3);
+        }
+
+        /* STATUS */
+
+        .success {
+            background: rgba(22, 101, 52, 0.2);
+            border: 1px solid #22c55e;
+            color: #86efac;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 17px;
+            display: none;
+            line-height: 1.5;
+        }
+
+        /* OUTPUT */
+
+        .output {
+            background: #09050e;
+            border: 1px solid #4c1d95;
+            padding: 13px;
+            border-radius: 10px;
+            word-break: break-all;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            max-height: 145px;
+            overflow-y: auto;
+            color: #f0abfc;
+        }
+
+        .step {
+            margin-bottom: 20px;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        /* PROCESS */
+
+        .process {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .process-box {
+            padding: 18px;
+            border-radius: 12px;
+            background: #160b22;
+            border: 1px solid #4c1d95;
+        }
+
+        .process-box h3 {
+            color: #f0abfc;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .process-box p {
+            color: #c4b5fd;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #a78bfa;
+            font-size: 13px;
+        }
+
+        @media(max-width: 850px) {
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full {
+                grid-column: auto;
+            }
+
+            .process {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <header>
+        <h1>🔐 Secure Messaging</h1>
+        <p>AES Symmetric Encryption + RSA Asymmetric Encryption</p>
+    </header>
+
+
+    <!-- FLOW -->
+
+    <div class="flow">
+
+        <div class="flow-box">
+            📝<br>
+            Message
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div class="flow-box">
+            🔑<br>
+            AES Encryption
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div class="flow-box">
+            🔐<br>
+            RSA Key Security
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div class="flow-box">
+            👤<br>
+            Recipient
+        </div>
+
+    </div>
+
+
+    <div class="grid">
+
+        <!-- SENDER -->
+
+        <div class="card">
+
+            <span class="badge">SENDER</span>
+
+            <h2>📤 Encrypt Message</h2>
+
+            <label>Enter Your Message</label>
+
+            <textarea
+                id="message"
+                placeholder="Type your secret message here...">
+            </textarea>
+
+            <button onclick="encryptMessage()">
+                🔒 Encrypt Message
+            </button>
+
+            <div id="senderStatus" class="success"></div>
+
+
+            <div class="step">
+
+                <label>🔑 Generated AES-256 Key</label>
+
+                <div id="aesKey" class="output">
+                    Waiting for encryption...
+                </div>
+
+            </div>
+
+
+            <div class="step">
+
+                <label>🔒 AES Encrypted Message</label>
+
+                <div id="encryptedMessage" class="output">
+                    Waiting for encryption...
+                </div>
+
+            </div>
+
+
+            <div class="step">
+
+                <label>🛡️ RSA Encrypted AES Key</label>
+
+                <div id="encryptedAESKey" class="output">
+                    Waiting for encryption...
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- RECIPIENT -->
+
+        <div class="card">
+
+            <span class="badge">RECIPIENT</span>
+
+            <h2>📥 Decrypt Message</h2>
+
+            <p style="color:#a78bfa; line-height:1.6;">
+                The recipient uses the RSA private key to recover
+                the AES key and then decrypts the message.
+            </p>
+
+
+            <button onclick="decryptMessage()">
+                🔓 Decrypt Message
+            </button>
+
+
+            <div id="receiverStatus" class="success"></div>
+
+
+            <label>🔑 RSA Decrypted AES Key</label>
+
+            <div id="decryptedAESKey" class="output">
+                Waiting for decryption...
+            </div>
+
+
+            <label>💬 Original Message</label>
+
+            <textarea
+                id="originalMessage"
+                readonly
+                placeholder="Decrypted message will appear here...">
+            </textarea>
+
+        </div>
+
+
+        <!-- PROCESS -->
+
+        <div class="card full">
+
+            <span class="badge">SECURITY PROCESS</span>
+
+            <h2>⚙️ Encryption & Decryption Process</h2>
+
+            <div class="process">
+
+                <div class="process-box">
+                    <h3>1️⃣ AES Encryption</h3>
+                    <p>
+                        A random AES-256 key is generated and
+                        used to encrypt the original message.
+                    </p>
+                </div>
+
+
+                <div class="process-box">
+                    <h3>2️⃣ RSA Encryption</h3>
+                    <p>
+                        The AES key is encrypted using the
+                        recipient's RSA public key.
+                    </p>
+                </div>
+
+
+                <div class="process-box">
+                    <h3>3️⃣ Secure Transfer</h3>
+                    <p>
+                        Encrypted message and encrypted AES
+                        key are securely transferred.
+                    </p>
+                </div>
+
+
+                <div class="process-box">
+                    <h3>4️⃣ RSA Decryption</h3>
+                    <p>
+                        The recipient uses the RSA private key
+                        to recover the AES key.
+                    </p>
+                </div>
+
+
+                <div class="process-box">
+                    <h3>5️⃣ AES Decryption</h3>
+                    <p>
+                        The recovered AES key is used to
+                        decrypt the encrypted message.
+                    </p>
+                </div>
+
+
+                <div class="process-box">
+                    <h3>6️⃣ Original Message</h3>
+                    <p>
+                        The recipient receives the original
+                        readable message.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="footer">
+        Secure Messaging Web Application | AES + RSA Hybrid Encryption
+    </div>
+
+</div>
+
+
+<script>
+
+let rsaKeyPair;
+let aesKey;
+let encryptedData;
+let encryptedAESKeyData;
+let iv;
+
+
+/* ArrayBuffer → Base64 */
+
+function arrayBufferToBase64(buffer) {
+
+    const bytes = new Uint8Array(buffer);
+
+    let binary = "";
+
+    for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+
+    return btoa(binary);
+}
+
+
+/* Generate RSA Key Pair */
+
+async function generateRSAKeys() {
+
+    rsaKeyPair =
+        await crypto.subtle.generateKey(
+
+            {
+                name: "RSA-OAEP",
+                modulusLength: 2048,
+                publicExponent:
+                    new Uint8Array([1, 0, 1]),
+                hash: "SHA-256"
+            },
+
+            true,
+
+            ["encrypt", "decrypt"]
+        );
+}
+
+
+/* ENCRYPT MESSAGE */
+
+async function encryptMessage() {
+
+    const message =
+        document.getElementById("message").value.trim();
+
+
+    if (!message) {
+
+        alert("Please enter a message first.");
+
+        return;
+    }
+
+
+    try {
+
+        /* Generate RSA */
+
+        await generateRSAKeys();
+
+
+        /* Generate AES-256 */
+
+        aesKey =
+            await crypto.subtle.generateKey(
+
+                {
+                    name: "AES-GCM",
+                    length: 256
+                },
+
+                true,
+
+                ["encrypt", "decrypt"]
+            );
+
+
+        /* Generate IV */
+
+        iv =
+            crypto.getRandomValues(
+                new Uint8Array(12)
+            );
+
+
+        /* Convert message */
+
+        const encoder =
+            new TextEncoder();
+
+        const messageData =
+            encoder.encode(message);
+
+
+        /* AES Encryption */
+
+        encryptedData =
+            await crypto.subtle.encrypt(
+
+                {
+                    name: "AES-GCM",
+                    iv: iv
+                },
+
+                aesKey,
+
+                messageData
+            );
+
+
+        /* Export AES Key */
+
+        const rawAESKey =
+            await crypto.subtle.exportKey(
+                "raw",
+                aesKey
+            );
+
+
+        /* RSA Encrypt AES Key */
+
+        encryptedAESKeyData =
+            await crypto.subtle.encrypt(
+
+                {
+                    name: "RSA-OAEP"
+                },
+
+                rsaKeyPair.publicKey,
+
+                rawAESKey
+            );
+
+
+        /* Display AES Key */
+
+        document.getElementById("aesKey")
+            .innerText =
+            arrayBufferToBase64(rawAESKey);
+
+
+        /* Display encrypted message */
+
+        document.getElementById("encryptedMessage")
+            .innerText =
+            arrayBufferToBase64(encryptedData);
+
+
+        /* Display RSA encrypted AES key */
+
+        document.getElementById("encryptedAESKey")
+            .innerText =
+            arrayBufferToBase64(
+                encryptedAESKeyData
+            );
+
+
+        /* Status */
+
+        const status =
+            document.getElementById(
+                "senderStatus"
+            );
+
+        status.style.display = "block";
+
+        status.innerText =
+            "✅ Message successfully encrypted using AES-256. AES key secured using RSA-OAEP.";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Encryption failed.");
+
+    }
+
+}
+
+
+/* DECRYPT MESSAGE */
+
+async function decryptMessage() {
+
+    if (
+        !rsaKeyPair ||
+        !encryptedData ||
+        !encryptedAESKeyData
+    ) {
+
+        alert(
+            "Please encrypt a message first."
+        );
+
+        return;
+    }
+
+
+    try {
+
+        /* RSA decrypt AES key */
+
+        const decryptedAESKeyBuffer =
+            await crypto.subtle.decrypt(
+
+                {
+                    name: "RSA-OAEP"
+                },
+
+                rsaKeyPair.privateKey,
+
+                encryptedAESKeyData
+            );
+
+
+        /* Import recovered AES key */
+
+        const recoveredAESKey =
+            await crypto.subtle.importKey(
+
+                "raw",
+
+                decryptedAESKeyBuffer,
+
+                {
+                    name: "AES-GCM"
+                },
+
+                false,
+
+                ["decrypt"]
+            );
+
+
+        /* AES decrypt message */
+
+        const decryptedBuffer =
+            await crypto.subtle.decrypt(
+
+                {
+                    name: "AES-GCM",
+                    iv: iv
+                },
+
+                recoveredAESKey,
+
+                encryptedData
+            );
+
+
+        /* Convert to text */
+
+        const decoder =
+            new TextDecoder();
+
+        const originalMessage =
+            decoder.decode(
+                decryptedBuffer
+            );
+
+
+        /* Show AES key */
+
+        document.getElementById(
+            "decryptedAESKey"
+        ).innerText =
+            arrayBufferToBase64(
+                decryptedAESKeyBuffer
+            );
+
+
+        /* Show original message */
+
+        document.getElementById(
+            "originalMessage"
+        ).value =
+            originalMessage;
+
+
+        /* Status */
+
+        const status =
+            document.getElementById(
+                "receiverStatus"
+            );
+
+        status.style.display = "block";
+
+        status.innerText =
+            "✅ RSA decrypted the AES key successfully. AES then decrypted the original message.";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Decryption failed.");
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
